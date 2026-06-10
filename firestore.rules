@@ -1,0 +1,58 @@
+rules_version = '2';
+// ============================================================
+// firestore.rules — Regras de Segurança do Cloud Firestore
+// ============================================================
+// Princípio: Cada usuário autenticado acessa APENAS seus dados.
+// Usuários não autenticados não têm acesso a nada.
+// ============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Coleção principal por usuário ────────────────────────
+    // Estrutura: conversoes/{userId}/registros/{docId}
+    //
+    // {document=**} captura tanto o documento raiz do usuário
+    // quanto todas as subcoleções abaixo dele.
+    match /conversoes/{userId}/{document=**} {
+
+      // ── Leitura ───────────────────────────────────────────
+      // Permitida apenas se:
+      //   1. O usuário está autenticado (request.auth != null)
+      //   2. O UID do usuário corresponde ao {userId} do caminho
+      allow read: if request.auth != null
+                  && request.auth.uid == userId;
+
+      // ── Criação ───────────────────────────────────────────
+      // Além das condições de autenticação, valida os campos:
+      //   - usuarioId deve corresponder ao UID autenticado
+      //   - Campos obrigatórios devem existir
+      allow create: if request.auth != null
+                    && request.auth.uid == userId
+                    && request.resource.data.usuarioId == request.auth.uid
+                    && request.resource.data.keys().hasAll([
+                         'usuarioId',
+                         'valorOriginal',
+                         'tipoEntrada',
+                         'resultadoDecimal',
+                         'resultadoBinario',
+                         'resultadoHexadecimal',
+                         'dataHora'
+                       ]);
+
+      // ── Atualização ────────────────────────────────────────────────
+      // Sem função de favoritos, documentos são imutáveis após criados.
+      allow update: if false;
+
+      // ── Exclusão ──────────────────────────────────────────
+      allow delete: if request.auth != null
+                    && request.auth.uid == userId;
+    }
+
+    // ── Regra padrão: negar tudo mais ───────────────────────
+    // Qualquer outro caminho não listado acima é negado por padrão.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

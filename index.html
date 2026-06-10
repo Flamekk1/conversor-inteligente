@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Conversor Numérico Inteligente — Converta entre Decimal, Binário e Hexadecimal com histórico em nuvem e autenticação Google.">
+  <title>Conversor Numérico Inteligente</title>
+
+  <!-- Ícones: Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous">
+
+  <!-- Estilos da aplicação -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+  <div class="app-wrapper">
+
+    <!-- ══════════════════════════════════════════
+         HEADER — Logo + Autenticação
+    ══════════════════════════════════════════ -->
+    <header class="app-header" role="banner">
+      <div class="header-brand">
+        <div class="brand-icon" aria-hidden="true">
+          <i class="fa-solid fa-code-branch"></i>
+        </div>
+        <div>
+          <div class="brand-name">NumConverter</div>
+          <div class="brand-tag">Conversor Numérico Inteligente</div>
+        </div>
+      </div>
+
+      <!-- Área de autenticação -->
+      <div class="auth-area" id="authArea">
+        <!-- Estado: não logado -->
+        <div id="areaDeslogado">
+          <button id="btnLogin" class="btn-login" aria-label="Entrar com Google">
+            <i class="fa-brands fa-google"></i>
+            Entrar com Google
+          </button>
+        </div>
+
+        <!-- Estado: logado (oculto por padrão) -->
+        <div id="areaLogado" class="hidden" style="display:flex; align-items:center; gap:12px;">
+          <div class="user-profile" role="region" aria-label="Perfil do usuário">
+            <img id="userAvatar" class="user-avatar" src="" alt="Foto de perfil" onerror="this.style.display='none'; document.getElementById('userAvatarFallback').style.display='flex'">
+            <div id="userAvatarFallback" class="user-avatar-placeholder" style="display:none;" aria-hidden="true">
+              <i class="fa-solid fa-user"></i>
+            </div>
+            <span id="userName" class="user-name"></span>
+          </div>
+          <button id="btnLogout" class="btn-logout" aria-label="Sair da conta">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i>
+            Sair
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ══════════════════════════════════════════
+         CONTEÚDO PRINCIPAL
+    ══════════════════════════════════════════ -->
+    <main class="main-content" role="main">
+
+      <!-- Grid: Conversor | Estatísticas -->
+      <div class="dashboard-grid">
+
+        <!-- ── Coluna Esquerda: Conversor + Resultados ── -->
+        <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+
+          <!-- Card: Conversor -->
+          <div class="card converter-card">
+            <div class="card-title">
+              <div class="card-icon icon-primary" aria-hidden="true">
+                <i class="fa-solid fa-rotate"></i>
+              </div>
+              Conversor
+            </div>
+
+            <!-- Campo de entrada -->
+            <div class="input-group">
+              <label class="input-label" for="numeroEntrada">
+                <i class="fa-solid fa-keyboard"></i>
+                Número para converter
+              </label>
+              <input
+                type="text"
+                id="numeroEntrada"
+                class="input-field"
+                placeholder="Ex: 255, 11111111 ou FF"
+                autocomplete="off"
+                spellcheck="false"
+                aria-label="Número para converter"
+              >
+            </div>
+
+            <!-- Seletor de tipo (substituiu o <select>) -->
+            <div class="input-group">
+              <label class="input-label">
+                <i class="fa-solid fa-arrow-right-arrow-left"></i>
+                Converter de
+              </label>
+              <div class="type-selector" role="radiogroup" aria-label="Tipo de entrada">
+                <button class="type-btn active" id="tipo-decimal" data-type="decimal" role="radio" aria-checked="true">
+                  <span class="type-icon">🔟</span>
+                  Decimal
+                </button>
+                <button class="type-btn" id="tipo-binario" data-type="binario" role="radio" aria-checked="false">
+                  <span class="type-icon">01</span>
+                  Binário
+                </button>
+                <button class="type-btn" id="tipo-hexadecimal" data-type="hexadecimal" role="radio" aria-checked="false">
+                  <span class="type-icon">0x</span>
+                  Hex
+                </button>
+              </div>
+            </div>
+
+            <!-- Botão Converter -->
+            <button id="btnConverter" class="btn-converter" aria-label="Realizar conversão">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              Converter
+            </button>
+          </div>
+
+          <!-- Card: Resultados -->
+          <div class="card results-card" id="resultsCard">
+            <div class="card-title">
+              <div class="card-icon icon-cyan" aria-hidden="true">
+                <i class="fa-solid fa-chart-bar"></i>
+              </div>
+              Resultados
+            </div>
+
+            <!-- Estado vazio inicial -->
+            <div id="resultsEmpty" class="result-empty">
+              <div class="empty-icon" aria-hidden="true">🔢</div>
+              <p>Digite um número e clique em <strong>Converter</strong></p>
+            </div>
+
+            <!-- Resultados (oculto até a primeira conversão) -->
+            <div id="resultsContent" class="hidden">
+              <div class="result-grid" role="list" aria-label="Resultados da conversão">
+
+                <!-- Decimal -->
+                <div class="result-item" role="listitem">
+                  <div class="result-label">
+                    <span class="result-badge badge-decimal" aria-hidden="true"></span>
+                    Decimal
+                  </div>
+                  <span id="resultadoDecimal" class="result-value" aria-live="polite">—</span>
+                  <button class="result-copy" id="copyDecimal" title="Copiar decimal" aria-label="Copiar resultado decimal">
+                    <i class="fa-regular fa-copy"></i>
+                  </button>
+                </div>
+
+                <!-- Binário -->
+                <div class="result-item" role="listitem">
+                  <div class="result-label">
+                    <span class="result-badge badge-binario" aria-hidden="true"></span>
+                    Binário
+                  </div>
+                  <span id="resultadoBinario" class="result-value" aria-live="polite">—</span>
+                  <button class="result-copy" id="copyBinario" title="Copiar binário" aria-label="Copiar resultado binário">
+                    <i class="fa-regular fa-copy"></i>
+                  </button>
+                </div>
+
+                <!-- Hexadecimal -->
+                <div class="result-item" role="listitem">
+                  <div class="result-label">
+                    <span class="result-badge badge-hex" aria-hidden="true"></span>
+                    Hexadecimal
+                  </div>
+                  <span id="resultadoHexadecimal" class="result-value" aria-live="polite">—</span>
+                  <button class="result-copy" id="copyHex" title="Copiar hexadecimal" aria-label="Copiar resultado hexadecimal">
+                    <i class="fa-regular fa-copy"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Coluna Direita: Estatísticas ── -->
+        <div class="card" style="align-self: start;">
+          <div class="card-title">
+            <div class="card-icon icon-primary" aria-hidden="true">
+              <i class="fa-solid fa-chart-pie"></i>
+            </div>
+            Estatísticas
+          </div>
+
+          <!-- Prompt de login para ver stats -->
+          <div id="statsLoginPrompt">
+            <div class="empty-state">
+              <div class="empty-icon" aria-hidden="true">📊</div>
+              <h3>Suas estatísticas</h3>
+              <p>Entre com Google para ver suas conversões e tendências.</p>
+            </div>
+          </div>
+
+          <!-- Painel de stats (oculto até login) -->
+          <div id="statsPanel" class="stats-panel hidden" role="region" aria-label="Estatísticas do usuário">
+
+            <div class="stat-card">
+              <div class="stat-icon icon-primary">
+                <i class="fa-solid fa-repeat"></i>
+              </div>
+              <div class="stat-info">
+                <div id="statTotal" class="stat-value">0</div>
+                <div class="stat-label">Total de Conversões</div>
+              </div>
+            </div>
+
+
+
+            <div class="stat-card">
+              <div class="stat-icon icon-cyan">
+                <i class="fa-solid fa-trophy"></i>
+              </div>
+              <div class="stat-info">
+                <div id="statTipoMaisUsado" class="stat-value">—</div>
+                <div class="stat-label">Tipo Mais Utilizado</div>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon icon-green">
+                <i class="fa-regular fa-clock"></i>
+              </div>
+              <div class="stat-info">
+                <div id="statUltimaConversao" class="stat-value" style="font-size: 1rem;">—</div>
+                <div class="stat-label">Última Conversão</div>
+                <div id="statUltimaValor" class="stat-sub"></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════
+           SEÇÃO: HISTÓRICO
+      ══════════════════════════════════════ -->
+      <section class="history-section card" aria-labelledby="historyTitle">
+        <div class="section-header">
+          <div class="section-title">
+            <div class="card-icon icon-primary" id="historyTitle" aria-hidden="true">
+              <i class="fa-solid fa-clock-rotate-left"></i>
+            </div>
+            Histórico de Conversões
+            <span id="historyCount" class="count-badge hidden" aria-label="Número de conversões no histórico">0</span>
+          </div>
+          <div class="section-actions" id="historyActions" style="display:none;">
+            <button id="btnLimparHistorico" class="btn-danger-sm" aria-label="Limpar todo o histórico">
+              <i class="fa-solid fa-trash-can"></i>
+              Limpar tudo
+            </button>
+          </div>
+        </div>
+
+        <!-- Estado: não logado -->
+        <div id="historyLoginState">
+          <div class="login-prompt">
+            <i class="fa-solid fa-lock"></i>
+            <span>
+              <button class="prompt-link" id="btnLoginHistory">Entre com Google</button>
+              para ver e salvar seu histórico de conversões
+            </span>
+          </div>
+        </div>
+
+        <!-- Estado: logado / carregando -->
+        <div id="historyLoadingState" class="hidden">
+          <div class="skeleton skeleton-item"></div>
+          <div class="skeleton skeleton-item"></div>
+          <div class="skeleton skeleton-item"></div>
+        </div>
+
+        <!-- Estado: logado / sem histórico -->
+        <div id="historyEmptyState" class="hidden">
+          <div class="empty-state">
+            <div class="empty-icon" aria-hidden="true">🗂️</div>
+            <h3>Nenhuma conversão ainda</h3>
+            <p>Realize sua primeira conversão acima para ver o histórico aqui.</p>
+          </div>
+        </div>
+
+        <!-- Lista de histórico -->
+        <div id="historyList" class="history-list hidden" role="list" aria-label="Lista de conversões"></div>
+      </section>
+
+
+    </main>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       MODAL DE CONFIRMAÇÃO
+  ══════════════════════════════════════════ -->
+  <div id="modalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <div class="modal-icon" aria-hidden="true">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <h2 id="modalTitle" class="modal-title">Confirmar ação</h2>
+      <p id="modalDesc" class="modal-desc">Tem certeza que deseja continuar?</p>
+      <div class="modal-actions">
+        <button id="modalCancel" class="btn-modal-cancel">Cancelar</button>
+        <button id="modalConfirm" class="btn-modal-confirm">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       CONTAINER DE TOASTS
+  ══════════════════════════════════════════ -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- ══════════════════════════════════════════
+       FIREBASE SDK (via CDN — compat mode)
+  ══════════════════════════════════════════ -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+  <!-- ══════════════════════════════════════════
+       MÓDULOS DA APLICAÇÃO (ordem importa!)
+  ══════════════════════════════════════════ -->
+  <script src="js/firebase.js"></script>
+  <script src="js/converter.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/history.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/app.js"></script>
+</body>
+
+</html>
